@@ -1,112 +1,70 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
-using Nepiyko.TaskPlanner.Domain.Models;
 using Nepiyko.TaskPlanner.DataAccess.Abstractions;
+using Nepiyko.TaskPlanner.Domain.Models;
 
 namespace Nepiyko.TaskPlanner.DataAccess
 {
-	public class FileWorkItemsRepository : IWorkItemsRepository
-	{
-		private const string FileName = "work-items.json";
+    public class FileWorkItemsRepository : IWorkItemsRepository
+    {
+        private const string FileName = "work-items.json";
 
-		private readonly Dictionary<Guid, WorkItem> _items;
+        private readonly Dictionary<Guid, WorkItem> _storage;
 
-		public FileWorkItemsRepository()
-		{
-			if (File.Exists(FileName) && new FileInfo(FileName).Length > 0)
-			{
-				string json = File.ReadAllText(FileName);
+        public FileWorkItemsRepository()
+        {
+            try
+            {
+                if (File.Exists(FileName) && new FileInfo(FileName).Length > 0)
+                {
+                    var json = File.ReadAllText(FileName);
+                    var items = JsonConvert.DeserializeObject<WorkItem[]>(json) ?? Array.Empty<WorkItem>();
+                    _storage = items.ToDictionary(i => i.Id, i => i);
+                }
+                else
+                {
+                    _storage = new Dictionary<Guid, WorkItem>();
+                }
+            }
+            catch
+            {
+                _storage = new Dictionary<Guid, WorkItem>();
+            }
+        }
 
-				try
-				{
-					var array = JsonConvert.DeserializeObject<WorkItem[]>(json);
+        public Guid Add(WorkItem workItem)
+        {
+            var copy = workItem.Clone();
+            copy.Id = Guid.NewGuid();
+            _storage[copy.Id] = copy;
+            return copy.Id;
+        }
 
-					if (array != null)
-					{
-						_items = new Dictionary<Guid, WorkItem>();
-						foreach (var item in array)
-						{
-							_items[item.Id] = item;
-						}
-					}
-					else
-					{
-						_items = new Dictionary<Guid, WorkItem>();
-					}
-				}
-				catch
-				{
-					_items = new Dictionary<Guid, WorkItem>();
-				}
-			}
-			else
-			{
-				_items = new Dictionary<Guid, WorkItem>();
-			}
-		}
+        public WorkItem Get(Guid id)
+        {
+            _storage.TryGetValue(id, out var item);
+            return item;
+        }
 
-		// -----------------------------
-		// Add
-		// -----------------------------
-		public Guid Add(WorkItem workItem)
-		{
-			var copy = workItem.Clone();
-			copy.Id = Guid.NewGuid();
+        public WorkItem[] GetAll() => _storage.Values.ToArray();
 
-			_items[copy.Id] = copy;
+        public bool Update(WorkItem workItem)
+        {
+            if (!_storage.ContainsKey(workItem.Id)) return false;
+            _storage[workItem.Id] = workItem.Clone();
+            return true;
+        }
 
-			return copy.Id;
-		}
+        public bool Remove(Guid id) => _storage.Remove(id);
 
-		// -----------------------------
-		// Get
-		// -----------------------------
-		public WorkItem Get(Guid id)
-		{
-			return _items.ContainsKey(id) ? _items[id] : null;
-		}
-
-		// -----------------------------
-		// GetAll
-		// -----------------------------
-		public WorkItem[] GetAll()
-		{
-			WorkItem[] arr = new WorkItem[_items.Count];
-			_items.Values.CopyTo(arr, 0);
-			return arr;
-		}
-
-		// -----------------------------
-		// Update
-		// -----------------------------
-		public bool Update(WorkItem workItem)
-		{
-			if (!_items.ContainsKey(workItem.Id))
-				return false;
-
-			_items[workItem.Id] = workItem.Clone();
-			return true;
-		}
-
-		// -----------------------------
-		// Remove
-		// -----------------------------
-		public bool Remove(Guid id)
-		{
-			return _items.Remove(id);
-		}
-
-		// -----------------------------
-		// SaveChanges
-		// -----------------------------
-		public void SaveChanges()
-		{
-			var array = new List<WorkItem>(_items.Values);
-			string json = JsonConvert.SerializeObject(array, Formatting.Indented);
-
-			File.WriteAllText(FileName, json);
-		}
-	}
+        public void SaveChanges()
+        {
+            var arr = _storage.Values.ToArray();
+            var json = JsonConvert.SerializeObject(arr, Formatting.Indented);
+            File.WriteAllText(FileName, json);
+        }
+    }
 }

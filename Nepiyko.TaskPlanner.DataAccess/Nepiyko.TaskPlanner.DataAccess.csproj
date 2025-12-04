@@ -1,14 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net7.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Nepiyko.TaskPlanner.Domain.Logic\Nepiyko.TaskPlanner.Domain.Logic.csproj" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nepiyko.TaskPlanner.DataAccess.Abstractions\Nepiyko.TaskPlanner.DataAccess.Abstractions.csproj" />
     <ProjectReference Include="..\Nepiyko.TaskPlanner.Domain.Models\Nepiyko.TaskPlanner.Domain.Models.csproj" />
   </ItemGroup>
 
